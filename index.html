@@ -113,18 +113,23 @@ body{
 }
 .search-clear{
   position:absolute;
-  right:10px;
+  right:8px;
   top:50%;
   transform:translateY(-50%);
   background:none;
   border:none;
   color:var(--text3);
-  font-size:13px;
+  font-size:14px;
   cursor:pointer;
-  padding:6px;
+  width:32px;
+  height:32px;
+  border-radius:8px;
   display:none;
+  align-items:center;
+  justify-content:center;
 }
-.search-clear.show{display:block;}
+.search-clear.show{display:flex;}
+.search-clear:active{background:var(--surface2);}
 
 /* ── 分類條（手機：橫向捲動；桌面：隱藏，改用側邊欄）── */
 .cat-scroll{
@@ -152,6 +157,9 @@ body{
   border-color:var(--amber);
   color:var(--amber);
   background:var(--amber-soft);
+}
+.cat-chip:active{
+  background:var(--surface2);
 }
 .cat-chip .n{
   font-family:'JetBrains Mono',monospace;
@@ -322,6 +330,9 @@ body{
   border-color:var(--blue);
   color:var(--blue);
 }
+.copy-btn:active{
+  transform:scale(.92);
+}
 .copy-btn.copied{
   border-color:var(--amber);
   color:var(--amber);
@@ -409,6 +420,30 @@ footer{
 
 @media(max-width:859px){
   .sidebar{display:none;}
+
+  /* 加大觸控熱區與間距，方便手指點擊 */
+  .topbar{padding:14px 20px;gap:12px;}
+  .search-wrap{padding:14px 20px;}
+  .search-box input{padding:13px 16px 13px 42px;font-size:15px;}
+  .search-icon{left:15px;}
+  .search-clear{width:34px;height:34px;}
+
+  .cat-scroll{gap:10px;padding:12px 20px 16px;}
+  .cat-chip{padding:9px 16px;font-size:14px;}
+
+  .content{padding:24px 18px 80px;}
+  .module-grid{gap:16px;}
+  .module-card{padding:20px 18px;}
+  .module-head{gap:14px;margin-bottom:14px;}
+
+  .code-wrap{gap:8px;}
+  .copy-btn{width:32px;height:32px;font-size:14px;}
+
+  .feature-list{gap:11px;}
+  .feature-list li{line-height:1.65;}
+  .feature-list li::before{margin-top:8px;}
+
+  .tip-box{padding:13px 14px;}
 }
 </style>
 </head>
