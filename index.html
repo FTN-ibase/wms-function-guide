@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<title>倉庫系統功能說明</title>
+<meta name="theme-color" content="#15171c"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=JetBrains+Mono:wght@400;500;700&display=swap');
+
+:root{
+  --bg:#15171c;
+  --surface:#1c1f26;
+  --surface2:#23272f;
+  --border:#2c313b;
+  --border-soft:#22262e;
+  --amber:#d4a24c;
+  --amber-soft:#3a2f1c;
+  --blue:#6b9bd1;
+  --blue-soft:#1c2a38;
+  --text:#e8e6df;
+  --text2:#9a9da8;
+  --text3:#5c606b;
+}
+
+*{box-sizing:border-box;margin:0;padding:0;}
+
+html{scroll-behavior:smooth;}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Noto Sans TC',sans-serif;
+  font-size:15.5px;
+  min-height:100vh;
+  min-height:100dvh;
+  line-height:1.6;
+}
+
+::selection{background:var(--amber-soft);color:var(--amber);}
+
+/* ── 頂部列（手機版顯示，桌面版隱藏分類按鈕區）── */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:100;
+  background:rgba(21,23,28,.92);
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  border-bottom:1px solid var(--border);
+  padding:16px 24px;
+  display:flex;
+  align-items:center;
+  gap:14px;
+}
+.topbar-mark{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:700;
+  color:var(--amber);
+  background:var(--amber-soft);
+  border:1px solid #5a4626;
+  border-radius:6px;
+  padding:4px 9px;
+  flex-shrink:0;
+}
+.topbar h1{
+  font-size:17px;
+  font-weight:700;
+  letter-spacing:.3px;
+  flex:1;
+}
+.topbar-count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12px;
+  color:var(--text3);
+  flex-shrink:0;
+}
+
+.search-wrap{
+  padding:14px 24px;
+  border-bottom:1px solid var(--border);
+  background:var(--bg);
+}
+.search-box{
+  position:relative;
+  max-width:1240px;
+  margin:0 auto;
+}
+.search-box input{
+  width:100%;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:11px 16px 11px 40px;
+  color:var(--text);
+  font-size:15px;
+  font-family:'Noto Sans TC',sans-serif;
+  outline:none;
+  transition:border-color .15s;
+  color-scheme:dark;
+}
+.search-box input:focus{border-color:var(--amber);}
+.search-box input::placeholder{color:var(--text3);}
+.search-icon{
+  position:absolute;
+  left:14px;
+  top:50%;
+  transform:translateY(-50%);
+  font-size:15px;
+  color:var(--text3);
+  pointer-events:none;
+}
+.search-clear{
+  position:absolute;
+  right:10px;
+  top:50%;
+  transform:translateY(-50%);
+  background:none;
+  border:none;
+  color:var(--text3);
+  font-size:13px;
+  cursor:pointer;
+  padding:6px;
+  display:none;
+}
+.search-clear.show{display:block;}
+
+/* ── 分類條（手機：橫向捲動；桌面：隱藏，改用側邊欄）── */
+.cat-scroll{
+  display:flex;
+  gap:8px;
+  overflow-x:auto;
+  padding:12px 24px 14px;
+  border-bottom:1px solid var(--border);
+  scrollbar-width:none;
+}
+.cat-scroll::-webkit-scrollbar{display:none;}
+.cat-chip{
+  flex-shrink:0;
+  padding:7px 14px;
+  border-radius:999px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  color:var(--text2);
+  font-size:13.5px;
+  white-space:nowrap;
+  cursor:pointer;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.cat-chip.active{
+  border-color:var(--amber);
+  color:var(--amber);
+  background:var(--amber-soft);
+}
+.cat-chip .n{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  opacity:.7;
+  margin-left:3px;
+}
+
+/* ── 主版面：側邊欄 + 內容 ── */
+.layout{
+  display:flex;
+  max-width:1240px;
+  margin:0 auto;
+}
+
+.sidebar{
+  display:none;
+  width:240px;
+  flex-shrink:0;
+  padding:28px 16px 60px 24px;
+  position:sticky;
+  top:65px;
+  align-self:flex-start;
+  max-height:calc(100vh - 65px);
+  overflow-y:auto;
+}
+.sidebar-label{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text3);
+  letter-spacing:1.5px;
+  text-transform:uppercase;
+  padding:0 12px;
+  margin-bottom:10px;
+}
+.side-link{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px 12px;
+  border-radius:8px;
+  color:var(--text2);
+  text-decoration:none;
+  font-size:14.5px;
+  cursor:pointer;
+  transition:background .15s,color .15s;
+  border-left:2px solid transparent;
+}
+.side-link:hover{background:var(--surface);color:var(--text);}
+.side-link.active{
+  background:var(--amber-soft);
+  color:var(--amber);
+  border-left:2px solid var(--amber);
+}
+.side-link .n{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text3);
+}
+.side-link.active .n{color:var(--amber);opacity:.7;}
+
+.content{
+  flex:1;
+  min-width:0;
+  padding:28px 24px 80px;
+}
+
+.intro{
+  max-width:640px;
+  margin-bottom:36px;
+}
+.intro p{
+  font-size:15px;
+  color:var(--text2);
+  line-height:1.8;
+}
+
+.cat-section{
+  margin-bottom:44px;
+  scroll-margin-top:80px;
+}
+.cat-header{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  margin-bottom:18px;
+  padding-bottom:10px;
+  border-bottom:1px solid var(--border);
+}
+.cat-header h2{
+  font-size:19px;
+  font-weight:700;
+}
+.cat-header .count{
+  font-family:'JetBrains Mono',monospace;
+  font-size:12.5px;
+  color:var(--text3);
+}
+
+.module-grid{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:14px;
+}
+
+.module-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:18px 20px;
+  scroll-margin-top:80px;
+  transition:border-color .15s;
+}
+.module-card.highlight{
+  border-color:var(--amber);
+}
+
+.module-head{
+  display:flex;
+  align-items:flex-start;
+  justify-content:space-between;
+  gap:12px;
+  margin-bottom:12px;
+  flex-wrap:wrap;
+}
+.module-name{
+  font-size:16px;
+  font-weight:700;
+  color:var(--text);
+}
+.module-code{
+  font-family:'JetBrains Mono',monospace;
+  font-size:13px;
+  font-weight:500;
+  color:var(--blue);
+  background:var(--blue-soft);
+  border:1px solid #2a4258;
+  border-radius:6px;
+  padding:3px 9px;
+  white-space:nowrap;
+  flex-shrink:0;
+}
+.code-wrap{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  flex-shrink:0;
+}
+
+.copy-btn{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:26px;
+  height:26px;
+  border-radius:6px;
+  border:1px solid var(--border);
+  background:var(--surface2);
+  color:var(--text2);
+  cursor:pointer;
+  font-size:13px;
+  line-height:1;
+  flex-shrink:0;
+  transition:border-color .15s,color .15s,background .15s;
+}
+.copy-btn:hover{
+  border-color:var(--blue);
+  color:var(--blue);
+}
+.copy-btn.copied{
+  border-color:var(--amber);
+  color:var(--amber);
+  background:var(--amber-soft);
+}
+
+.feature-list{
+  list-style:none;
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  margin-bottom:0;
+}
+.feature-list li{
+  display:flex;
+  align-items:flex-start;
+  gap:9px;
+  font-size:14.5px;
+  color:var(--text2);
+  line-height:1.55;
+}
+.feature-list li::before{
+  content:'';
+  width:5px;height:5px;
+  border-radius:50%;
+  background:var(--amber);
+  opacity:.6;
+  flex-shrink:0;
+  margin-top:7px;
+}
+
+.tip-box{
+  margin-top:14px;
+  padding:11px 14px;
+  background:var(--amber-soft);
+  border-left:2px solid var(--amber);
+  border-radius:0 8px 8px 0;
+  font-size:14px;
+  color:#e0c88a;
+  line-height:1.6;
+  display:flex;
+  gap:9px;
+}
+.tip-box .tip-icon{
+  flex-shrink:0;
+  font-size:13px;
+  margin-top:1px;
+}
+
+.no-result{
+  display:none;
+  text-align:center;
+  padding:80px 20px;
+  color:var(--text3);
+}
+.no-result.show{display:block;}
+.no-result .ic{font-size:32px;margin-bottom:14px;}
+.no-result p{font-size:15px;}
+
+mark{
+  background:var(--amber);
+  color:#1c1408;
+  border-radius:3px;
+  padding:0 2px;
+}
+
+footer{
+  text-align:center;
+  padding:28px 20px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  color:var(--text3);
+  letter-spacing:.5px;
+  border-top:1px solid var(--border);
+}
+
+@media(min-width:860px){
+  .cat-scroll{display:none;}
+  .sidebar{display:block;}
+  .topbar{padding:18px 32px;}
+  .search-wrap{padding:16px 32px;}
+  .content{padding:32px 32px 100px;}
+  .module-grid{grid-template-columns:repeat(2,1fr);align-items:start;}
+}
+
+@media(max-width:859px){
+  .sidebar{display:none;}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="topbar-mark">WMS</span>
+  <h1>倉庫系統功能說明</h1>
+  <span class="topbar-count" id="totalCount"></span>
+</div>
+
+<div class="search-wrap">
+  <div class="search-box">
+    <span class="search-icon">⌕</span>
+    <input type="text" id="searchInput" placeholder="搜尋功能名稱、代碼或關鍵字…" autocomplete="off"/>
+    <button class="search-clear" id="searchClear">✕</button>
+  </div>
+</div>
+
+<div class="cat-scroll" id="catScroll"></div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-label">功能分類</div>
+    <div id="sideNav"></div>
+  </aside>
+
+  <main class="content">
+    <div class="intro">
+      <p>本文件整理倉庫系統各模組的功能說明與系統代碼，依分類排列。可使用上方搜尋快速定位功能，或透過左側／頂部分類導航跳轉至對應區塊。標記為提示的內容為操作上的補充建議。</p>
+    </div>
+
+    <div id="sections"></div>
+
+    <div class="no-result" id="noResult">
+      <div class="ic">⌕</div>
+      <p>找不到符合的功能</p>
+    </div>
+  </main>
+</div>
+
+<footer>倉庫系統功能說明 · 內部文件</footer>
+
+<script>
+var DATA = [
+  {
+    cat: "庫存管理",
+    modules: [
+      {
+        name: "料件基本資料維護 - 庫存資料",
+        code: "aimi101",
+        features: ["查詢料件基本資料", "更改主要儲位（目前已較少使用）", "查詢料件樣式"],
+        tip: "當不清楚材料外觀時，可由右上角【相關文件】查看料件承認書及樣式。"
+      },
+      {
+        name: "倉庫 / 儲位資料維護作業",
+        code: "aimi201",
+        features: ["查詢儲位", "修改儲位", "刪除儲位"]
+      },
+      {
+        name: "料件數量明細查詢 - 動態資料",
+        code: "aimq102",
+        features: ["查詢庫存數量", "查詢異動紀錄", "查詢最近採購紀錄", "供需查詢"],
+        tip: "新增料件或料件異動時，可透過供需查詢確認需求狀況。"
+      },
+      {
+        name: "庫存數量表列印",
+        code: "aimr407",
+        features: ["依需求列印各倉別總庫存報表"]
+      },
+      {
+        name: "倉庫雜項收料作業",
+        code: "aimt302",
+        features: ["庫存增加（盤點溢多）", "退料處理（一領一退）"]
+      },
+      {
+        name: "倉庫間直接調撥作業（多行）",
+        code: "aimt324",
+        features: ["將料件調撥至指定倉庫或儲位"]
+      }
+    ]
+  },
+  {
+    cat: "人員管理",
+    modules: [
+      {
+        name: "員工資料維護作業",
+        code: "aooi040",
+        features: ["查詢員工資料"]
+      }
+    ]
+  },
+  {
+    cat: "採購管理",
+    modules: [
+      {
+        name: "採購收貨作業",
+        code: "apmt110",
+        features: ["進貨收料", "查詢收料人員"],
+        tip: "當料件找不到時，可反向追查由誰將料件收至收料區。"
+      },
+      {
+        name: "採購驗收單條碼列印",
+        code: "cpmr707",
+        features: ["進貨後直接列印料件條碼貼紙"]
+      }
+    ]
+  },
+  {
+    cat: "工單管理",
+    modules: [
+      {
+        name: "工單維護作業",
+        code: "asfi301",
+        features: ["查詢工單使用料件", "查詢交期資訊", "查詢工單詳細資料"]
+      },
+      {
+        name: "工單成套發料單維護作業",
+        code: "asfi511",
+        features: ["PCBA 板首次發料入料"]
+      },
+      {
+        name: "工單欠料補料單維護作業",
+        code: "asfi513",
+        features: ["工單缺料補料作業"]
+      },
+      {
+        name: "工單一般退料單維護作業",
+        code: "asfi528",
+        features: ["錯誤發料退回", "異常數量修正"],
+        tip: "退料後可回到「工單欠料補料單維護作業」重新補發正確料件。"
+      },
+      {
+        name: "工單發料單列印",
+        code: "asfr501",
+        features: ["工單發料單列印", "欠料補料單列印"]
+      },
+      {
+        name: "工單完工入庫維護作業",
+        code: "asft620",
+        features: ["DIP 完工入庫"]
+      },
+      {
+        name: "拆件式工單完工入庫維護作業",
+        code: "asft622",
+        features: ["拆件工單專用入庫作業"]
+      }
+    ]
+  },
+  {
+    cat: "訂單管理",
+    modules: [
+      {
+        name: "訂單查詢",
+        code: "axmq400",
+        features: ["查詢訂單詳細資料", "RMA 案件查詢", "特殊出貨需求查詢"]
+      },
+      {
+        name: "訂單確認書列印（製造版）",
+        code: "cxmr456",
+        features: ["出貨文件列印", "訂單確認書補印"],
+        tip: "一般由業務提供訂單，必要時可重新列印或寄送相關人員。"
+      }
+    ]
+  },
+  {
+    cat: "借料與發料管理",
+    modules: [
+      {
+        name: "借料償還作業－原數還入",
+        code: "cimt309",
+        features: ["借料後歸還料件"]
+      },
+      {
+        name: "庫存雜項發料申請單維護作業",
+        code: "cimt310",
+        features: ["各單位申請發料", "一退一領作業"]
+      },
+      {
+        name: "同業間借料作業（借出）",
+        code: "cimt316",
+        features: ["借料至其他部門", "借料至供應商"]
+      }
+    ]
+  }
+];
+
+function slugify(s){
+  return s.replace(/[^a-zA-Z0-9\u4e00-\u9fa5]+/g,'-').replace(/^-+|-+$/g,'');
+}
+
+var totalModules = 0;
+DATA.forEach(function(c){ totalModules += c.modules.length; });
+document.getElementById('totalCount').textContent = DATA.length + ' 大分類 · ' + totalModules + ' 項功能';
+
+var catScroll = document.getElementById('catScroll');
+var sideNav = document.getElementById('sideNav');
+var sectionsEl = document.getElementById('sections');
+
+DATA.forEach(function(cat, ci){
+  var catId = 'cat-' + slugify(cat.cat);
+
+  var chip = document.createElement('div');
+  chip.className = 'cat-chip' + (ci === 0 ? ' active' : '');
+  chip.dataset.target = catId;
+  chip.innerHTML = cat.cat + '<span class="n">' + cat.modules.length + '</span>';
+  catScroll.appendChild(chip);
+
+  var sideLink = document.createElement('a');
+  sideLink.className = 'side-link' + (ci === 0 ? ' active' : '');
+  sideLink.href = '#' + catId;
+  sideLink.dataset.target = catId;
+  sideLink.innerHTML = '<span>' + cat.cat + '</span><span class="n">' + cat.modules.length + '</span>';
+  sideNav.appendChild(sideLink);
+
+  var section = document.createElement('section');
+  section.className = 'cat-section';
+  section.id = catId;
+
+  var header = document.createElement('div');
+  header.className = 'cat-header';
+  header.innerHTML = '<h2>' + cat.cat + '</h2><span class="count">' + cat.modules.length + ' 項功能</span>';
+  section.appendChild(header);
+
+  var grid = document.createElement('div');
+  grid.className = 'module-grid';
+
+  cat.modules.forEach(function(m){
+    var card = document.createElement('div');
+    card.className = 'module-card';
+    card.dataset.search = (m.name + ' ' + m.code + ' ' + m.features.join(' ') + ' ' + (m.tip || '')).toLowerCase();
+
+    var head = document.createElement('div');
+    head.className = 'module-head';
+    head.innerHTML = '<span class="module-name">' + m.name + '</span>' +
+      '<span class="code-wrap">' +
+        '<span class="module-code">' + m.code + '</span>' +
+        '<button class="copy-btn" data-code="' + m.code + '" title="複製代碼" type="button">⧉</button>' +
+      '</span>';
+    card.appendChild(head);
+
+    var ul = document.createElement('ul');
+    ul.className = 'feature-list';
+    m.features.forEach(function(f){
+      var li = document.createElement('li');
+      li.textContent = f;
+      ul.appendChild(li);
+    });
+    card.appendChild(ul);
+
+    if (m.tip) {
+      var tip = document.createElement('div');
+      tip.className = 'tip-box';
+      tip.innerHTML = '<span class="tip-icon">💡</span><span>' + m.tip + '</span>';
+      card.appendChild(tip);
+    }
+
+    grid.appendChild(card);
+  });
+
+  section.appendChild(grid);
+  sectionsEl.appendChild(section);
+});
+
+function setActiveNav(targetId){
+  document.querySelectorAll('.cat-chip').forEach(function(c){
+    c.classList.toggle('active', c.dataset.target === targetId);
+  });
+  document.querySelectorAll('.side-link').forEach(function(s){
+    s.classList.toggle('active', s.dataset.target === targetId);
+  });
+}
+
+document.querySelectorAll('.cat-chip, .side-link').forEach(function(el){
+  el.addEventListener('click', function(e){
+    if (el.tagName === 'A') e.preventDefault();
+    var target = document.getElementById(el.dataset.target);
+    if (target) {
+      target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      setActiveNav(el.dataset.target);
+    }
+  });
+});
+
+var sections = Array.prototype.slice.call(document.querySelectorAll('.cat-section'));
+
+function updateActiveOnScroll(){
+  var probeY = 100;
+  var current = sections[0];
+  for (var i = 0; i < sections.length; i++) {
+    var rect = sections[i].getBoundingClientRect();
+    if (rect.top <= probeY) {
+      current = sections[i];
+    }
+  }
+  if (current) setActiveNav(current.id);
+}
+
+var scrollTicking = false;
+window.addEventListener('scroll', function(){
+  if (!scrollTicking) {
+    window.requestAnimationFrame(function(){
+      updateActiveOnScroll();
+      scrollTicking = false;
+    });
+    scrollTicking = true;
+  }
+}, { passive: true });
+
+var searchInput = document.getElementById('searchInput');
+var searchClear = document.getElementById('searchClear');
+var noResult = document.getElementById('noResult');
+
+function highlightText(el, query){
+  var original = el.dataset.original || el.textContent;
+  el.dataset.original = original;
+  if (!query) {
+    el.textContent = original;
+    return;
+  }
+  var re = new RegExp('(' + query.replace(/[.*+?^${}()|[\]\\]/g,'\\$&') + ')', 'ig');
+  el.innerHTML = original.replace(re, '<mark>$1</mark>');
+}
+
+function runSearch(){
+  var q = searchInput.value.trim().toLowerCase();
+  searchClear.classList.toggle('show', q.length > 0);
+
+  var visibleCount = 0;
+  var cards = document.querySelectorAll('.module-card');
+
+  cards.forEach(function(card){
+    var match = !q || card.dataset.search.indexOf(q) !== -1;
+    card.style.display = match ? '' : 'none';
+    if (match) visibleCount++;
+
+    var nameEl = card.querySelector('.module-name');
+    highlightText(nameEl, q);
+  });
+
+  document.querySelectorAll('.cat-section').forEach(function(section){
+    var visibleInSection = section.querySelectorAll('.module-card:not([style*="display: none"])').length;
+    section.style.display = visibleInSection > 0 ? '' : 'none';
+  });
+
+  document.getElementById('catScroll').style.display = q ? 'none' : '';
+  document.querySelector('.sidebar').style.display = q ? 'none' : '';
+
+  noResult.classList.toggle('show', visibleCount === 0 && q.length > 0);
+}
+
+searchInput.addEventListener('input', runSearch);
+searchClear.addEventListener('click', function(){
+  searchInput.value = '';
+  runSearch();
+  searchInput.focus();
+});
+
+function copyCode(btn){
+  var code = btn.dataset.code;
+
+  function showCopied(){
+    var original = btn.textContent;
+    btn.textContent = '✓';
+    btn.classList.add('copied');
+    setTimeout(function(){
+      btn.textContent = original;
+      btn.classList.remove('copied');
+    }, 1200);
+  }
+
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(code).then(showCopied).catch(function(){
+      fallbackCopy(code, showCopied);
+    });
+  } else {
+    fallbackCopy(code, showCopied);
+  }
+}
+
+function fallbackCopy(text, cb){
+  var ta = document.createElement('textarea');
+  ta.value = text;
+  ta.style.position = 'fixed';
+  ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand('copy'); } catch (e) {}
+  document.body.removeChild(ta);
+  if (cb) cb();
+}
+
+document.addEventListener('click', function(e){
+  var btn = e.target.closest ? e.target.closest('.copy-btn') : null;
+  if (btn) {
+    e.preventDefault();
+    copyCode(btn);
+  }
+});
+</script>
+
+</body>
+</html>
